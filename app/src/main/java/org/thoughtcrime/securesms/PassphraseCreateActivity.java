@@ -66,10 +66,17 @@ public class PassphraseCreateActivity extends PassphraseActivity {
     noButton  = findViewById(R.id.no_button);
 
     yesButton.setOnClickListener(v -> onButtonClicked(true));
-    noButton.setOnClickListener(v -> onButtonClicked(false));
+    // VEILD: A database passphrase is mandatory, so the "No" option is removed.
+    noButton.setVisibility(android.view.View.GONE);
+    noButton.setOnClickListener(null);
   }
 
   private void onButtonClicked(boolean enabled) {
+    if (!enabled) {
+      Log.w(TAG, "Veil'd requires a passphrase; ignoring request to skip it");
+      return;
+    }
+
     if (MasterSecretUtil.isPassphraseInitialized(this)) {
       Log.w(TAG, "Passphrase already initialized!");
       return;

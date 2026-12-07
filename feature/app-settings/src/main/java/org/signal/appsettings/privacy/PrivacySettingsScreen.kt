@@ -204,6 +204,8 @@ fun PrivacySettingsScreen(
           checked = state.passphraseLock,
           text = stringResource(R.string.preferences__passphrase_lock),
           label = stringResource(R.string.preferences__protect_molly_database_with_a_passphrase),
+          // VEILD: Shown checked and locked once set; the passphrase is mandatory.
+          enabled = !state.passphraseLock,
           onCheckChanged = { onEvent(PrivacySettingsEvent.PassphraseLockToggled(it)) },
           modifier = Modifier.testTag(PrivacySettingsTestTags.ROW_PASSPHRASE_LOCK)
         )

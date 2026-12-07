@@ -38,6 +38,10 @@ class MollyValues internal constructor(store: KeyValueStore, private val context
     const val PASSPHRASE_LOCK_TIMEOUT = "pref_passphrase_lock_timeout"
     const val PASSPHRASE_LOCK_TRIGGER = "pref_passphrase_lock_trigger"
 
+    // VEILD: Mandatory auto-lock settings
+    const val VEILD_DEFAULT_LOCK_TIMEOUT_SECONDS = 300L
+    const val VEILD_FORCED_LOCK_TRIGGER = "timeout"
+
   }
 
   init {
@@ -51,7 +55,10 @@ class MollyValues internal constructor(store: KeyValueStore, private val context
   var backupInterval: Long by longValue(BACKUP_INTERVAL, TimeUnit.DAYS.toMillis(1))
   var backupMaxFiles: Int by integerValue(BACKUP_MAX_FILES, 2)
   var hasSeenNetworkConfig: Boolean by booleanValue(NETWORK_CONFIG_SEEN, true)
-  var passphraseLockTimeout: Long by longValue(PASSPHRASE_LOCK_TIMEOUT, 0)
+  // VEILD: Auto-lock is mandatory. "Never" (0) is replaced by the default timeout.
+  var passphraseLockTimeout: Long
+    get() = getLong(PASSPHRASE_LOCK_TIMEOUT, VEILD_DEFAULT_LOCK_TIMEOUT_SECONDS).let { if (it <= 0) VEILD_DEFAULT_LOCK_TIMEOUT_SECONDS else it }
+    set(value) = putLong(PASSPHRASE_LOCK_TIMEOUT, if (value <= 0) VEILD_DEFAULT_LOCK_TIMEOUT_SECONDS else value)
 
   var proxyType: ProxyType
     get() = ProxyType.fromCode(getString(PROXY_TYPE, null))
@@ -67,9 +74,10 @@ class MollyValues internal constructor(store: KeyValueStore, private val context
       } else {
         context.resources.getStringArray(R.array.pref_passphrase_lock_trigger_default).toSet()
       }
-      return PassphraseLockTriggerPreference(triggers)
+      // VEILD: The inactivity timeout trigger can't be turned off.
+      return PassphraseLockTriggerPreference(triggers + VEILD_FORCED_LOCK_TRIGGER)
     }
-    set(value) = putList(PASSPHRASE_LOCK_TRIGGER, value.triggers.toList(), StringStringSerializer)
+    set(value) = putList(PASSPHRASE_LOCK_TRIGGER, (value.triggers + VEILD_FORCED_LOCK_TRIGGER).toList(), StringStringSerializer)
 
   public override fun onFirstEverAppLaunch() = Unit
 

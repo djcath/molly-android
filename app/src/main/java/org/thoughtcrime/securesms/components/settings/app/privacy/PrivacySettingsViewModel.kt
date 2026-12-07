@@ -80,6 +80,8 @@ class PrivacySettingsViewModel(
       PrivacySettingsEvent.DefaultTimerClicked -> parentEventEmitter.navigateTo(AppSettingsRoute.PrivacyRoute.ExpiringMessages)
 
       is PrivacySettingsEvent.PassphraseLockToggled -> {
+        // VEILD: The passphrase is mandatory and cannot be disabled.
+        if (!event.enabled) return
         val mode = if (event.enabled) PassphraseDialogMode.ENABLE else PassphraseDialogMode.DISABLE
         _actions.send(PrivacySettingsAction.LaunchPassphraseDialog(mode))
       }
