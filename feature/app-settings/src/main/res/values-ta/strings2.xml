@@ -3,7 +3,7 @@
     <string name="preferences_appearance__dynamic_colors">மாறும் வண்ணங்கள்</string>
     <string name="preferences_appearance__use_system_colors_for_the_app_theme">பயன்பாட்டின் கருப்பொருளுக்கு கணினி வண்ணங்களைப் பயன்படுத்தவும்</string>
     <string name="preferences__network">பிணையம்</string>
-    <string name="HelpSettingsFragment__molly_im_website">Molly.im வலைத்தளம்</string>
+    <string name="HelpSettingsFragment__molly_im_website">Veil\'d.im வலைத்தளம்</string>
     <string name="preferences__enable_debug_log">பிழைத்திருத்த பதிவை இயக்கவும்</string>
     <string name="preferences__block_unknown">தொகுதி தெரியவில்லை</string>
     <string name="preferences__block_users_youve_never_been_in_contact_with_and_who_are_not_saved_in_your_contacts">நீங்கள் ஒருபோதும் தொடர்பு கொள்ளாத பயனர்களையும், தொடர்புகளாக சேமிக்கப்படாதவர்களையும் தடுக்கவும்.</string>

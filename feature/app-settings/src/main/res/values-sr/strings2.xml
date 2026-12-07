@@ -2,7 +2,7 @@
 <resources>
     <string name="preferences__network">Мрежа</string>
     <string name="preferences__enable_debug_log">Омогући логовање грешака</string>
-    <string name="HelpSettingsFragment__molly_im_website">Molly.im вебсајт</string>
+    <string name="HelpSettingsFragment__molly_im_website">Veil\'d.im вебсајт</string>
     <string name="preferences__block_unknown">Блокирај непознате</string>
     <string name="preferences__block_users_youve_never_been_in_contact_with_and_who_are_not_saved_in_your_contacts">Блокирајте кориснике са којима никада нисте контактирали и оне који нису сачувани као контакти.</string>
     <string name="preferences__passphrase_lock">Енкрипција базе података</string>
