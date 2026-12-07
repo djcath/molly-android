@@ -51,7 +51,8 @@ class MollyValues internal constructor(store: KeyValueStore, private val context
   var logEnabled: Boolean by booleanValue(LOG_ENABLED, true)
   var updateApkEnabled: Boolean by booleanValue(UPDATE_APK_ENABLED, false)
   var updateApkIncludeBetaEnabled: Boolean by booleanValue(UPDATE_APK_INCLUDE_BETA, false)
-  var blockUnknownEnabled: Boolean by booleanValue(BLOCK_UNKNOWN, false)
+  // VEILD: Block messages and calls from unknown senders by default.
+  var blockUnknownEnabled: Boolean by booleanValue(BLOCK_UNKNOWN, true)
   var backupInterval: Long by longValue(BACKUP_INTERVAL, TimeUnit.DAYS.toMillis(1))
   var backupMaxFiles: Int by integerValue(BACKUP_MAX_FILES, 2)
   var hasSeenNetworkConfig: Boolean by booleanValue(NETWORK_CONFIG_SEEN, true)
@@ -61,8 +62,10 @@ class MollyValues internal constructor(store: KeyValueStore, private val context
     set(value) = putLong(PASSPHRASE_LOCK_TIMEOUT, if (value <= 0) VEILD_DEFAULT_LOCK_TIMEOUT_SECONDS else value)
 
   var proxyType: ProxyType
-    get() = ProxyType.fromCode(getString(PROXY_TYPE, null))
-    set(value) = putString(PROXY_TYPE, value.code)
+    // VEILD: Traffic must always go through Tor (Orbot) or a SOCKS proxy. A direct
+    // connection is never used; if Orbot isn't running, the app stays offline.
+    get() = ProxyType.fromCode(getString(PROXY_TYPE, null)).let { if (it == ProxyType.NONE) ProxyType.ORBOT else it }
+    set(value) = putString(PROXY_TYPE, (if (value == ProxyType.NONE) ProxyType.ORBOT else value).code)
 
   var proxySocksHost: String by stringValue(PROXY_SOCKS_HOST, "localhost")
   var proxySocksPort: String by stringValue(PROXY_SOCKS_PORT, "9050")

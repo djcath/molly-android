@@ -110,6 +110,10 @@ public class NetworkPreferenceFragment extends PreferenceFragmentCompat {
       @Override
       public boolean onPreferenceChange(Preference preference, Object value) {
         ProxyType type = ProxyType.fromCode((String) value);
+        if (type == ProxyType.NONE) {
+          // VEILD: Direct connections are not allowed.
+          return false;
+        }
         if (type == ProxyType.ORBOT && !networkManager.isOrbotAvailable()) {
           promptToInstallOrbot(preference.getContext());
           return false;

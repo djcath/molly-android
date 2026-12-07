@@ -35,11 +35,12 @@ class PhoneNumberPrivacyValues(store: KeyValueStore, private val isPhoneNumberle
         return PhoneNumberSharingMode.NOBODY
       }
 
-      return PhoneNumberSharingMode.deserialize(getInteger(SHARING_MODE, PhoneNumberSharingMode.DEFAULT.serialize()))
+      // VEILD: Your phone number is never shown to anyone.
+      return PhoneNumberSharingMode.NOBODY
     }
     set(value) {
-      Log.i(TAG, "Setting phone number sharing to: ${value.name}", Throwable())
-      store.beginWrite().putInteger(SHARING_MODE, value.serialize()).commit()
+      Log.i(TAG, "Setting phone number sharing to: ${value.name} (forced to NOBODY)", Throwable())
+      store.beginWrite().putInteger(SHARING_MODE, PhoneNumberSharingMode.NOBODY.serialize()).commit()
     }
 
   val isPhoneNumberSharingEnabled: Boolean
@@ -60,13 +61,13 @@ class PhoneNumberPrivacyValues(store: KeyValueStore, private val isPhoneNumberle
         return PhoneNumberDiscoverabilityMode.NOT_DISCOVERABLE
       }
 
-      // The default for existing users is to be discoverable, but new users are set to UNDECIDED in onFirstEverAppLaunch
-      return PhoneNumberDiscoverabilityMode.deserialize(getInteger(DISCOVERABILITY_MODE, PhoneNumberDiscoverabilityMode.DISCOVERABLE.serialize()))
+      // VEILD: Nobody can find you by your phone number.
+      return PhoneNumberDiscoverabilityMode.NOT_DISCOVERABLE
     }
     set(value) {
-      Log.i(TAG, "Setting phone number discoverability to: ${value.name}", Throwable())
+      Log.i(TAG, "Setting phone number discoverability to: ${value.name} (forced to NOT_DISCOVERABLE)", Throwable())
       store.beginWrite()
-        .putInteger(DISCOVERABILITY_MODE, value.serialize())
+        .putInteger(DISCOVERABILITY_MODE, PhoneNumberDiscoverabilityMode.NOT_DISCOVERABLE.serialize())
         .putLong(DISCOVERABILITY_TIMESTAMP, System.currentTimeMillis())
         .commit()
     }
