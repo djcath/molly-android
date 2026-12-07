@@ -426,7 +426,10 @@ class SettingsValues internal constructor(store: KeyValueStore, private val cont
       putString(MOLLY_NOTIFICATION_METHOD, value.serialize())
     }
 
-  var universalExpireTimer: Int by integerValue(UNIVERSAL_EXPIRE_TIMER, 0)
+  // VEILD: Default and maximum timer for new chats is 7 days; "off" is not allowed.
+  var universalExpireTimer: Int
+    get() = org.thoughtcrime.securesms.veild.VeildPolicy.capExpireSeconds(getInteger(UNIVERSAL_EXPIRE_TIMER, org.thoughtcrime.securesms.veild.VeildPolicy.MAX_EXPIRE_SECONDS))
+    set(value) = putInteger(UNIVERSAL_EXPIRE_TIMER, org.thoughtcrime.securesms.veild.VeildPolicy.capExpireSeconds(value))
 
   var sentMediaQuality: SentMediaQuality
     get() = SentMediaQuality.fromCode(getInteger(SENT_MEDIA_QUALITY, SentMediaQuality.STANDARD.code))

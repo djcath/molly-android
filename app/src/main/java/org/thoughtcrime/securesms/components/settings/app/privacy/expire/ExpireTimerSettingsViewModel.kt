@@ -83,7 +83,8 @@ class ExpireTimerSettingsViewModel(
     }
 
     _state.update { it.copy(isSaving = true) }
-    val seconds = timer.inWholeSeconds.toInt()
+    // VEILD: Off or longer than 7 days becomes 7 days.
+    val seconds = org.thoughtcrime.securesms.veild.VeildPolicy.capExpireSeconds(timer.inWholeSeconds.toInt())
 
     if (config.recipientId != null) {
       when (val result = ExpireTimerSettingsRepository.setExpiration(config.recipientId, seconds)) {

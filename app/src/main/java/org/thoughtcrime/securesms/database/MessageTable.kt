@@ -70,6 +70,7 @@ import org.signal.core.util.toOptional
 import org.signal.core.util.toSingleLine
 import org.signal.libsignal.protocol.IdentityKey
 import org.signal.remoteconfig.RemoteConfig
+import org.thoughtcrime.securesms.veild.VeildPolicy
 import org.thoughtcrime.securesms.attachments.Attachment
 import org.thoughtcrime.securesms.attachments.DatabaseAttachment
 import org.thoughtcrime.securesms.attachments.DatabaseAttachment.DisplayOrderComparator
@@ -939,7 +940,7 @@ open class MessageTable(context: Context?, databaseHelper: SignalDatabase) : Dat
       NOTIFIED to if (missed) 0 else 1,
       TYPE to type,
       THREAD_ID to threadId,
-      EXPIRES_IN to expiresIn
+      EXPIRES_IN to VeildPolicy.capExpireMillis(expiresIn)
     )
 
     val messageId = writableDatabase.insert(TABLE_NAME, null, values)
@@ -1033,7 +1034,7 @@ open class MessageTable(context: Context?, databaseHelper: SignalDatabase) : Dat
         BODY to Base64.encodeWithPadding(updateDetails),
         TYPE to MessageTypes.GROUP_CALL_TYPE,
         THREAD_ID to threadId,
-        EXPIRES_IN to expiresIn
+        EXPIRES_IN to VeildPolicy.capExpireMillis(expiresIn)
       )
 
       val messageId = MessageId(db.insert(TABLE_NAME, null, values))
@@ -2530,7 +2531,7 @@ open class MessageTable(context: Context?, databaseHelper: SignalDatabase) : Dat
       SCHEDULED_DATE to -1,
       DATE_SENT to System.currentTimeMillis(),
       DATE_RECEIVED to System.currentTimeMillis(),
-      EXPIRES_IN to expiresIn
+      EXPIRES_IN to VeildPolicy.capExpireMillis(expiresIn)
     )
 
     if (markUnread) {
@@ -3175,7 +3176,7 @@ open class MessageTable(context: Context?, databaseHelper: SignalDatabase) : Dat
       MMS_STATUS to MmsStatus.DOWNLOAD_INITIALIZED,
       DATE_RECEIVED to retrieved.receivedTimeMillis,
       SMS_SUBSCRIPTION_ID to retrieved.subscriptionId,
-      EXPIRES_IN to retrieved.expiresIn,
+      EXPIRES_IN to VeildPolicy.capExpireMillis(retrieved.expiresIn),
       VIEW_ONCE to if (retrieved.isViewOnce) 1 else 0,
       STORY_TYPE to retrieved.storyType.code,
       PARENT_STORY_ID to if (retrieved.parentStoryId != null) retrieved.parentStoryId.serialize() else 0,
@@ -3626,7 +3627,7 @@ open class MessageTable(context: Context?, databaseHelper: SignalDatabase) : Dat
     contentValues.put(NOTIFIED, 1)
     contentValues.put(DATE_RECEIVED, dateReceived)
     contentValues.put(SMS_SUBSCRIPTION_ID, message.subscriptionId)
-    contentValues.put(EXPIRES_IN, editedMessage?.expiresIn ?: message.expiresIn)
+    contentValues.put(EXPIRES_IN, VeildPolicy.capExpireMillis(editedMessage?.expiresIn ?: message.expiresIn))
     contentValues.put(EXPIRE_TIMER_VERSION, editedMessage?.expireTimerVersion ?: message.expireTimerVersion)
     contentValues.put(VIEW_ONCE, message.isViewOnce)
     contentValues.put(FROM_RECIPIENT_ID, Recipient.self().id.serialize())

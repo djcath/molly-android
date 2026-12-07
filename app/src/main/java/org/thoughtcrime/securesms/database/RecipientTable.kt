@@ -108,6 +108,7 @@ import org.thoughtcrime.securesms.util.IdentityUtil
 import org.thoughtcrime.securesms.util.ProfileUtil
 import org.thoughtcrime.securesms.util.SignalE164Util
 import org.thoughtcrime.securesms.wallpaper.ChatWallpaper
+import org.thoughtcrime.securesms.veild.VeildPolicy
 import org.thoughtcrime.securesms.wallpaper.ChatWallpaperFactory
 import org.thoughtcrime.securesms.wallpaper.WallpaperStorage
 import org.whispersystems.signalservice.api.profiles.SignalServiceProfile
@@ -1635,7 +1636,9 @@ open class RecipientTable(context: Context, databaseHelper: SignalDatabase) : Da
     StorageSyncHelper.scheduleSyncForDataChange()
   }
 
-  fun setExpireMessagesAndIncrementVersion(id: RecipientId, expiration: Int): Int {
+  fun setExpireMessagesAndIncrementVersion(id: RecipientId, requestedExpiration: Int): Int {
+    // VEILD: Never store a timer that is off or longer than 7 days.
+    val expiration = VeildPolicy.capExpireSeconds(requestedExpiration)
     val version = writableDatabase.rawQuery(
       """
       UPDATE $TABLE_NAME
@@ -1657,7 +1660,8 @@ open class RecipientTable(context: Context, databaseHelper: SignalDatabase) : Da
    */
   fun setExpireMessagesWithoutIncrementingVersion(id: RecipientId, expiration: Int) {
     val values = ContentValues(1).apply {
-      put(MESSAGE_EXPIRATION_TIME, expiration)
+      // VEILD: Never store a timer that is off or longer than 7 days.
+      put(MESSAGE_EXPIRATION_TIME, VeildPolicy.capExpireSeconds(expiration))
     }
     if (update(id, values)) {
       AppDependencies.databaseObserver.notifyRecipientChanged(id)

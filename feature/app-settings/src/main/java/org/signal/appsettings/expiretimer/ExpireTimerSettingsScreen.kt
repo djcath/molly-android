@@ -50,9 +50,8 @@ object ExpireTimerSettingsTestTags {
 }
 
 /** The preset timers offered, in the order they're listed. */
+// VEILD: "Off" and anything over 1 week are not offered.
 private val ExpireTimerPresets: List<Duration> = listOf(
-  Duration.ZERO,
-  28.days,
   7.days,
   1.days,
   8.hours,

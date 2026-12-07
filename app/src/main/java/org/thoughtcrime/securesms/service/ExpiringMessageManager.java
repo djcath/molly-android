@@ -8,6 +8,7 @@ import org.signal.core.util.logging.Log;
 import org.thoughtcrime.securesms.database.MessageTable;
 import org.thoughtcrime.securesms.database.SignalDatabase;
 import org.thoughtcrime.securesms.database.model.MessageRecord;
+import org.thoughtcrime.securesms.veild.VeildPolicy;
 
 import java.util.Comparator;
 import java.util.List;
@@ -42,7 +43,8 @@ public class ExpiringMessageManager {
   }
 
   public void scheduleDeletion(long id, boolean mms, long startedAtTimestamp, long expiresInMillis) {
-    long expiresAtMillis = startedAtTimestamp + expiresInMillis;
+    // VEILD: Nothing is kept longer than 7 days on this device.
+    long expiresAtMillis = startedAtTimestamp + VeildPolicy.capExpireMillis(expiresInMillis);
 
     synchronized (expiringMessageReferences) {
       expiringMessageReferences.add(new ExpiringMessageReference(id, expiresAtMillis));
@@ -52,7 +54,7 @@ public class ExpiringMessageManager {
 
   public void scheduleDeletion(@NonNull List<MessageTable.ExpirationInfo> expirationInfos) {
     List<ExpiringMessageReference> references = expirationInfos.stream()
-                                                               .map(info -> new ExpiringMessageReference(info.getId(), info.getExpireStarted() + info.getExpiresIn()))
+                                                               .map(info -> new ExpiringMessageReference(info.getId(), info.getExpireStarted() + VeildPolicy.capExpireMillis(info.getExpiresIn())))
                                                                .toList();
 
     synchronized (expiringMessageReferences) {

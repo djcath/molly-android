@@ -13,6 +13,7 @@ import org.thoughtcrime.securesms.dependencies.AppDependencies
 import org.thoughtcrime.securesms.groups.GroupId
 import org.thoughtcrime.securesms.keyvalue.SignalStore
 import org.thoughtcrime.securesms.mms.PartAuthority
+import org.thoughtcrime.securesms.veild.VeildPolicy
 import org.thoughtcrime.securesms.wallpaper.ChatWallpaper
 import org.thoughtcrime.securesms.wallpaper.UriChatWallpaper
 import java.util.LinkedList
@@ -166,7 +167,8 @@ object RecipientCreator {
       callVibrate = record.callVibrateState,
       isBlocked = record.isBlocked,
       blockedAt = record.blockedAt,
-      expiresInSeconds = record.expireMessages,
+      // VEILD: Chats never keep messages longer than 7 days (story lists are left alone)
+      expiresInSeconds = if (record.distributionListId == null) VeildPolicy.capExpireSeconds(record.expireMessages) else record.expireMessages,
       expireTimerVersion = record.expireTimerVersion,
       participantIdsValue = participantIds ?: LinkedList(),
       isActiveGroup = groupRecord.map { it.isActive }.orElse(false),
