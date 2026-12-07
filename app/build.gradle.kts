@@ -41,6 +41,8 @@ val selectableVariants = listOf(
 val ciEnabled = project.hasProperty("CI")
 
 val baseAppTitle = getCiEnv("CI_APP_TITLE") ?: properties["baseAppTitle"] as String
+// VEILD: Android string resources need apostrophes escaped (for "Veil'd")
+val baseAppTitleRes = baseAppTitle.replace("'", "\\'")
 val baseAppFileName = getCiEnv("CI_APP_FILENAME") ?: properties["baseAppFileName"] as String
 val basePackageId = getCiEnv("CI_PACKAGE_ID") ?: properties["basePackageId"] as String
 val buildVariants = getCiEnv("CI_BUILD_VARIANTS") ?: properties["buildVariants"] as String
@@ -174,7 +176,7 @@ android {
 
     applicationId = basePackageId
 
-    resValue("string", "app_name", baseAppTitle)
+    resValue("string", "app_name", baseAppTitleRes)
     resValue("string", "package_name", basePackageId)
 
     buildConfigField("String", "SIGNAL_PACKAGE_NAME", "\"org.thoughtcrime.securesms\"")
@@ -281,7 +283,8 @@ android {
 
     create("website") {
       dimension = "distribution"
-      buildConfigField("boolean", "MANAGE_MOLLY_UPDATES", "true")
+      // VEILD: Never offer Molly's own APK updates in place of Veil'd builds
+      buildConfigField("boolean", "MANAGE_MOLLY_UPDATES", "false")
       isDefault = true
     }
 
@@ -295,7 +298,7 @@ android {
 
       applicationIdSuffix = ".staging"
 
-      resValue("string", "app_name", "$baseAppTitle Staging")
+      resValue("string", "app_name", "$baseAppTitleRes Staging")
       resValue("string", "package_name", "$basePackageId.staging")
 
       buildConfigField("String", "SIGNAL_PACKAGE_NAME", "\"org.thoughtcrime.securesms.staging\"")
