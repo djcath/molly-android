@@ -3,9 +3,13 @@ package org.thoughtcrime.securesms.net;
 import android.app.Application;
 import android.content.Context;
 import android.content.Intent;
+import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.NetworkCapabilities;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
+import androidx.core.content.ContextCompat;
 import androidx.webkit.ProxyConfig;
 import androidx.webkit.ProxyController;
 import androidx.webkit.WebViewFeature;
@@ -39,6 +43,9 @@ public class NetworkManager {
 
   private SocksProxy existingProxy;
 
+  // VEILD: Last known VPN state, used to rebuild connections when it changes.
+  private volatile boolean lastVpnActive;
+
   private NetworkManager(@NonNull Application application,
                          @NonNull OrbotHelper orbotHelper) {
     this.application    = application;
@@ -47,6 +54,56 @@ public class NetworkManager {
     this.proxySocksHost = SocksProxy.LOCAL_HOST;
     this.proxySocksPort = SocksProxy.INVALID_PORT;
     this.proxyOrbotPort = SocksProxy.INVALID_PORT;
+
+    // VEILD: Without a proxy, only connect while the system VPN is up.
+    Networking.setVpnChecker(this::isVpnActive);
+    this.lastVpnActive = isVpnActive();
+    registerVpnWatcher();
+  }
+
+  /**
+   * VEILD: True when this app's default network is a VPN. On GrapheneOS with an
+   * always-on VPN this is true whenever the device is online. If the VPN drops, or
+   * the app is excluded from it, this is false and all traffic is blocked.
+   */
+  public boolean isVpnActive() {
+    ConnectivityManager cm = ContextCompat.getSystemService(application, ConnectivityManager.class);
+    if (cm == null) return false;
+    Network active = cm.getActiveNetwork();
+    if (active == null) return false;
+    NetworkCapabilities caps = cm.getNetworkCapabilities(active);
+    return caps != null && caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN);
+  }
+
+  private void registerVpnWatcher() {
+    ConnectivityManager cm = ContextCompat.getSystemService(application, ConnectivityManager.class);
+    if (cm == null) return;
+    try {
+      cm.registerDefaultNetworkCallback(new ConnectivityManager.NetworkCallback() {
+        @Override
+        public void onCapabilitiesChanged(@NonNull Network network, @NonNull NetworkCapabilities caps) {
+          onVpnStateMaybeChanged();
+        }
+
+        @Override
+        public void onLost(@NonNull Network network) {
+          onVpnStateMaybeChanged();
+        }
+      });
+    } catch (RuntimeException e) {
+      Log.w(TAG, "Unable to watch VPN state", e);
+    }
+  }
+
+  private void onVpnStateMaybeChanged() {
+    boolean active = isVpnActive();
+    if (active == lastVpnActive) return;
+    lastVpnActive = active;
+    Log.i(TAG, "VPN active: " + active);
+    if (proxyType == ProxyType.NONE) {
+      // Rebuild connections so they pick up the new allowed/blocked state.
+      AppDependencies.resetNetwork(true);
+    }
   }
 
   @NonNull

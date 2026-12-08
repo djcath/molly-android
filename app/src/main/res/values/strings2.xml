@@ -8,6 +8,8 @@
     <string name="app_icon_label_music">Music</string>
     <string name="arrays__on_inactivity_timeout">If you go a certain time without unlocking your device</string>
     <string name="arrays__none">None</string>
+    <!-- VEILD -->
+    <string name="arrays__system_vpn_required">System VPN (required)</string>
     <string name="arrays__tor_via_orbot">Tor via Orbot</string>
     <string name="arrays__socks5" translatable="false">SOCKS5</string>
     <string name="preferences__passphrase_changed">Passphrase changed</string>

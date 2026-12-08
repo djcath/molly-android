@@ -62,10 +62,10 @@ class MollyValues internal constructor(store: KeyValueStore, private val context
     set(value) = putLong(PASSPHRASE_LOCK_TIMEOUT, if (value <= 0) VEILD_DEFAULT_LOCK_TIMEOUT_SECONDS else value)
 
   var proxyType: ProxyType
-    // VEILD: Traffic must always go through Tor (Orbot) or a SOCKS proxy. A direct
-    // connection is never used; if Orbot isn't running, the app stays offline.
-    get() = ProxyType.fromCode(getString(PROXY_TYPE, null)).let { if (it == ProxyType.NONE) ProxyType.ORBOT else it }
-    set(value) = putString(PROXY_TYPE, (if (value == ProxyType.NONE) ProxyType.ORBOT else value).code)
+    // VEILD: "None" means the system VPN. Without a proxy, Networking only connects
+    // while a VPN is active (see Networking.vpnChecker).
+    get() = ProxyType.fromCode(getString(PROXY_TYPE, null))
+    set(value) = putString(PROXY_TYPE, value.code)
 
   var proxySocksHost: String by stringValue(PROXY_SOCKS_HOST, "localhost")
   var proxySocksPort: String by stringValue(PROXY_SOCKS_PORT, "9050")

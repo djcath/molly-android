@@ -25,6 +25,18 @@ object Networking {
   var socksProxy: SocksProxy? = null
 
   /**
+   * VEILD: Reports whether this app's traffic currently goes through a VPN. When no SOCKS
+   * proxy is set, connections are only allowed while this returns true; otherwise all
+   * traffic is sent to [DUMMY_PROXY] and fails. Unset means "no VPN" (fail closed).
+   */
+  @JvmStatic
+  @Volatile
+  var vpnChecker: (() -> Boolean)? = null
+
+  @JvmStatic
+  fun isDirectConnectionAllowed(): Boolean = runCatching { vpnChecker?.invoke() ?: false }.getOrDefault(false)
+
+  /**
    * A SOCKS [Proxy] instance pointing to the "discard" service on localhost (port 9),
    * effectively a black hole for outgoing network traffic.
    */
@@ -44,7 +56,8 @@ object Networking {
   @JvmStatic
   val proxy: Proxy
     get() {
-      val currentSocksProxy = socksProxy ?: return Proxy.NO_PROXY
+      // VEILD: No proxy means the system VPN must be up, or nothing connects.
+      val currentSocksProxy = socksProxy ?: return if (isDirectConnectionAllowed()) Proxy.NO_PROXY else DUMMY_PROXY
       return currentSocksProxy.makeProxy() ?: DUMMY_PROXY
     }
 
@@ -73,7 +86,10 @@ object Networking {
   }
 
   private fun validateProxyAddress(proxy: Proxy) {
-    if (proxy == DUMMY_PROXY) throw IOException("Proxy socket address not available yet")
+    if (proxy == DUMMY_PROXY) {
+      if (socksProxy == null) throw IOException("No VPN active: Veil'd only connects through a VPN or proxy")
+      throw IOException("Proxy socket address not available yet")
+    }
   }
 
   private class DnsProxyAware : Dns {
@@ -86,6 +102,8 @@ object Networking {
     override fun lookup(hostname: String): List<InetAddress> {
       ensureNetworkEnabled()
       return if (socksProxy == null) {
+        // VEILD: Never resolve names outside the VPN.
+        if (!isDirectConnectionAllowed()) throw java.net.UnknownHostException("No VPN active")
         systemDnsResolver.lookup(hostname)
       } else {
         dohDnsResolver.lookup(hostname)
