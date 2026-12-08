@@ -113,6 +113,11 @@ public class MasterSecretUtil {
     prefs.putBoolean("keystore_initialized", keyStoreAlias != null);
     prefs.putString("keystore_alias", keyStoreAlias);
 
+    // VEILD: A new passphrase means a new salt and keystore key, so any duress passphrase can
+    // no longer be checked. Replace the duress slot with random bytes (it is always present,
+    // so its existence doesn't reveal whether a duress passphrase is set).
+    writeRandomDuressSlot(prefs);
+
     if (!prefs.commit()) {
       throw new AssertionError("failed to save preferences in MasterSecretUtil");
     }
@@ -183,9 +188,132 @@ public class MasterSecretUtil {
 
       return masterSecret;
     } catch (BadPaddingException bpe) {
+      // VEILD: Same derived key, second slot. Costs one AES-GCM decrypt, so a duress unlock
+      // takes the same time as a normal one.
+      byte[] decoyKey = tryOpenDuressSlot(context, secretKey);
+      if (decoyKey != null) {
+        throw new DuressUnlockException(decoyKey);
+      }
       throw new InvalidPassphraseException(bpe);
     } finally {
       secretKey.destroy();
+    }
+  }
+
+  // ---- VEILD: duress passphrase ----
+
+  private static final String DURESS_IV   = "veild_aux_iv";
+  private static final String DURESS_SLOT = "veild_aux";
+  private static final String DURESS_GEN  = "veild_aux_gen";
+
+  private static final int DECOY_KEY_LENGTH = 32;
+
+  /** Thrown when the duress passphrase matches the real passphrase. */
+  public static class SameAsRealPassphraseException extends Exception {}
+
+  private static void writeRandomDuressSlot(SharedPreferences.Editor prefs) {
+    prefs.putString(DURESS_IV, Base64.encodeWithPadding(generateIV()));
+    prefs.putString(DURESS_SLOT, Base64.encodeWithPadding(Util.getSecretBytes(DECOY_KEY_LENGTH + 16)));
+    prefs.putString(DURESS_GEN, Base64.encodeWithPadding(Util.getSecretBytes(16)));
+  }
+
+  /** Makes sure the duress slot exists on installs created before this change. */
+  public static void ensureDuressSlot(@NonNull Context context) {
+    SharedPreferences sp = getSharedPreferences(context);
+    if (sp.getBoolean("passphrase_initialized", false) && !sp.contains(DURESS_SLOT)) {
+      SharedPreferences.Editor editor = sp.edit();
+      writeRandomDuressSlot(editor);
+      editor.commit();
+    }
+  }
+
+  /** Identifies the current duress slot. It changes whenever the slot is rewritten or reset. */
+  public static @NonNull String getDuressGeneration(@NonNull Context context) {
+    return retrieve(context, DURESS_GEN, "");
+  }
+
+  private static @Nullable byte[] tryOpenDuressSlot(Context context, SecretKey secretKey) {
+    byte[] iv   = retrieve(context, DURESS_IV);
+    byte[] slot = retrieve(context, DURESS_SLOT);
+    if (iv == null || slot == null || iv.length != 12 || slot.length != DECOY_KEY_LENGTH + 16) {
+      return null;
+    }
+    try {
+      byte[] key = decrypt(iv, slot, secretKey);
+      return key.length == DECOY_KEY_LENGTH ? key : null;
+    } catch (BadPaddingException e) {
+      return null;
+    }
+  }
+
+  private static SecureSecretKeySpec deriveCurrentKey(Context context, char[] passphrase)
+      throws UnrecoverableKeyException
+  {
+    byte[]  passphraseSalt    = retrieve(context, "passphrase_salt");
+    String  serializedParams  = retrieve(context, "kdf_parameters", "");
+    boolean hasKeyStoreSecret = retrieve(context, "keystore_initialized", false);
+    String  keyStoreAlias     = retrieve(context, "keystore_alias", KEY_ALIAS_DEFAULT);
+
+    PassphraseBasedKdf kdf = new PassphraseBasedKdf();
+    kdf.setParameters(serializedParams);
+
+    if (hasKeyStoreSecret) {
+      try {
+        kdf.setHmacKey(KeyStoreHelper.getKeyStoreEntryHmac(keyStoreAlias));
+      } catch (UnrecoverableEntryException e) {
+        throw new UnrecoverableKeyException(e);
+      }
+    }
+
+    return kdf.deriveKey(passphrase, passphraseSalt);
+  }
+
+  /**
+   * Sets the duress passphrase. Entering it at the lock screen unlocks the decoy (wrapped
+   * {@code decoyKey}) instead of the real data. Returns the new duress generation.
+   */
+  public static @NonNull String setDuressPassphrase(@NonNull Context context,
+                                                    @NonNull char[] duressPassphrase,
+                                                    @NonNull byte[] decoyKey)
+      throws SameAsRealPassphraseException, UnrecoverableKeyException
+  {
+    if (decoyKey.length != DECOY_KEY_LENGTH) throw new IllegalArgumentException("bad decoy key");
+    if (isUnencryptedPassphrase(duressPassphrase)) throw new IllegalArgumentException("reserved passphrase");
+
+    SecureSecretKeySpec secretKey = deriveCurrentKey(context, duressPassphrase);
+    try {
+      try {
+        byte[] real = decrypt(retrieve(context, "encryption_iv"), retrieve(context, "master_secret"), secretKey);
+        Arrays.fill(real, (byte) 0);
+        throw new SameAsRealPassphraseException();
+      } catch (BadPaddingException expected) {
+        // Good: it's not the real passphrase.
+      }
+
+      byte[] iv   = generateIV();
+      byte[] slot = encrypt(iv, decoyKey, secretKey);
+      String gen  = Base64.encodeWithPadding(Util.getSecretBytes(16));
+
+      if (!getSharedPreferences(context).edit()
+                                        .putString(DURESS_IV, Base64.encodeWithPadding(iv))
+                                        .putString(DURESS_SLOT, Base64.encodeWithPadding(slot))
+                                        .putString(DURESS_GEN, gen)
+                                        .commit())
+      {
+        throw new AssertionError("failed to save duress passphrase");
+      }
+      return gen;
+    } finally {
+      secretKey.destroy();
+    }
+  }
+
+  /** Removes the duress passphrase by overwriting its slot with random bytes. */
+  public static void clearDuressPassphrase(@NonNull Context context) {
+    SharedPreferences.Editor editor = getSharedPreferences(context).edit();
+    writeRandomDuressSlot(editor);
+    if (!editor.commit()) {
+      throw new AssertionError("failed to clear duress passphrase");
     }
   }
 

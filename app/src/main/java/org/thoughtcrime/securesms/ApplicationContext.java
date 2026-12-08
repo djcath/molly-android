@@ -211,6 +211,9 @@ public class ApplicationContext extends Application implements AppForegroundObse
 
     initializePassphraseLock();
     cleanCacheDir();
+
+    // VEILD: The duress slot and decoy file always exist, whether or not a duress passphrase is set.
+    org.thoughtcrime.securesms.veild.DuressManager.ensurePlaceholders(this);
   }
 
   private void onCreateUnlock() {
@@ -385,6 +388,9 @@ public class ApplicationContext extends Application implements AppForegroundObse
       onStartUnlock();
       isAppInitialized = true;
     }
+
+    // VEILD: Keep the decoy's contact list and small talk current.
+    SignalExecutors.BOUNDED.execute(() -> org.thoughtcrime.securesms.veild.DuressManager.refreshFromRealSession(this));
   }
 
   @MainThread

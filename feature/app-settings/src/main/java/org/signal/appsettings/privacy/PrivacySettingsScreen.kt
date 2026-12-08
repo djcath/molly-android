@@ -220,6 +220,16 @@ fun PrivacySettingsScreen(
         )
       }
 
+      // VEILD: Duress passphrase that opens a decoy instead of the real chats.
+      item {
+        Rows.TextRow(
+          text = stringResource(R.string.VeildPrivacySettings__duress_passphrase),
+          label = stringResource(R.string.VeildPrivacySettings__duress_passphrase_summary),
+          enabled = state.passphraseLock,
+          onClick = { onEvent(PrivacySettingsEvent.DuressPassphraseClicked) }
+        )
+      }
+
       item {
         Rows.TextRow(
           text = stringResource(R.string.preferences__automatic_lockdown),

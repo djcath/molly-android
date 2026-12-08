@@ -47,6 +47,9 @@ import org.signal.core.util.ServiceUtil;
 import org.signal.core.util.ThreadUtil;
 import org.signal.core.util.logging.Log;
 import org.thoughtcrime.securesms.biometric.BiometricDialogFragment;
+import org.thoughtcrime.securesms.veild.DecoyActivity;
+import org.thoughtcrime.securesms.veild.DecoySession;
+import org.thoughtcrime.securesms.crypto.DuressUnlockException;
 import org.thoughtcrime.securesms.crypto.InvalidPassphraseException;
 import org.thoughtcrime.securesms.crypto.UnrecoverableKeyException;
 import org.thoughtcrime.securesms.crypto.MasterSecret;
@@ -326,12 +329,37 @@ public class PassphrasePromptActivity extends PassphraseActivity {
     setExcludeFromRecents(false);
   }
 
+  /** VEILD: The duress passphrase looks exactly like a successful unlock, then opens the decoy. */
+  private void onDuressPassphrase(byte[] decoyKey) {
+    int shortAnimationDuration = getResources().getInteger(android.R.integer.config_shortAnimTime);
+
+    successView.setAlpha(0f);
+    successView.setVisibility(View.VISIBLE);
+    successView.animate().alpha(1f).setDuration(shortAnimationDuration).setListener(null);
+
+    okButton.animate().alpha(0f).setDuration(shortAnimationDuration).setListener(new AnimatorListenerAdapter() {
+      @Override
+      public void onAnimationEnd(Animator animation) {
+        ThreadUtil.postToMain(() -> {
+          DecoySession.start(decoyKey);
+          Arrays.fill(decoyKey, (byte) 0);
+          startActivity(DecoyActivity.intent(PassphrasePromptActivity.this));
+          finish();
+        });
+      }
+    });
+
+    setExcludeFromRecents(false);
+  }
+
   @SuppressLint("StaticFieldLeak")
   private class SetMasterSecretTask extends AsyncTask<Void, Float, MasterSecret> {
 
     private final char[] passphrase;
 
     private CountDownTimer progressTimer;
+
+    private byte[] decoyKey;
 
     SetMasterSecretTask(char[] passphrase) {
       this.passphrase = passphrase;
@@ -349,6 +377,8 @@ public class PassphrasePromptActivity extends PassphraseActivity {
       MasterSecret masterSecret = null;
       try {
         masterSecret = MasterSecretUtil.getMasterSecret(getApplicationContext(), passphrase);
+      } catch (DuressUnlockException e) {
+        decoyKey = e.getDecoyKey();
       } catch (InvalidPassphraseException | UnrecoverableKeyException e) {
         Log.d(TAG, e);
       }
@@ -368,6 +398,8 @@ public class PassphrasePromptActivity extends PassphraseActivity {
     protected void onPostExecute(MasterSecret masterSecret) {
       if (masterSecret != null) {
         onSuccessfulPassphrase(masterSecret);
+      } else if (decoyKey != null) {
+        onDuressPassphrase(decoyKey);
       } else {
         showProgress(0f);
         showFailureAndEnableInput(true);

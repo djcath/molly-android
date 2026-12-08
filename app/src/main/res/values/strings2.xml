@@ -117,4 +117,17 @@
     <string name="UnifiedPushSettingsFragment__mollysocket_server_air_gapped">Air gapped</string>
     <string name="please_wait">Please wait…</string>
     <string name="UsernameShareBottomSheet__copy_or_share_a_username_link">Copy or share a username link</string>
+    <!-- VEILD: Duress passphrase -->
+    <string name="VeildDuress__title">Duress passphrase</string>
+    <string name="VeildDuress__current_passphrase">Your current passphrase</string>
+    <string name="VeildDuress__duress_passphrase">Duress passphrase</string>
+    <string name="VeildDuress__repeat_duress_passphrase">Repeat duress passphrase</string>
+    <string name="VeildDuress__remove">Remove</string>
+    <string name="VeildDuress__enabled_explanation">A duress passphrase is set. Entering it on the lock screen opens a decoy with harmless chats. Your real chats stay locked and nothing is received while the decoy is open. Setting a new one replaces it.</string>
+    <string name="VeildDuress__disabled_explanation">Entering this passphrase on the lock screen opens a decoy with harmless, randomly generated chats using your recent contacts\' names. Your real chats stay locked and nothing is received while the decoy is open.</string>
+    <string name="VeildDuress__same_as_real">The duress passphrase must be different from your real passphrase</string>
+    <string name="VeildDuress__set">Duress passphrase set</string>
+    <string name="VeildDuress__removed">Duress passphrase removed</string>
+    <string name="VeildDuress__removed_after_passphrase_change">Your duress passphrase was removed because your passphrase changed. Set it again in Privacy settings.</string>
+    <string name="VeildDuress__error">Couldn\'t save the duress passphrase</string>
 </resources>

@@ -87,6 +87,7 @@ class PrivacySettingsViewModel(
       }
 
       PrivacySettingsEvent.ChangePassphraseClicked -> _actions.send(PrivacySettingsAction.LaunchPassphraseDialog(PassphraseDialogMode.CHANGE))
+      PrivacySettingsEvent.DuressPassphraseClicked -> _actions.send(PrivacySettingsAction.LaunchDuressPassphraseDialog)
 
       PrivacySettingsEvent.AutomaticLockdownClicked -> _state.update { it.copy(dialog = Dialog.AutomaticLockdown) }
 

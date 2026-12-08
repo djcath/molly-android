@@ -414,6 +414,14 @@
             android:theme="@style/Signal.DayNight"
             android:windowSoftInputMode="stateVisible" />
 
+        <!-- VEILD: Decoy shown after the duress passphrase -->
+        <activity
+            android:name=".veild.DecoyActivity"
+            android:configChanges="touchscreen|keyboard|keyboardHidden|orientation|screenLayout|screenSize"
+            android:exported="false"
+            android:theme="@style/Signal.DayNight"
+            android:windowSoftInputMode="adjustResize" />
+
         <activity
             android:name=".conversation.NewConversationActivity"
             android:exported="false"

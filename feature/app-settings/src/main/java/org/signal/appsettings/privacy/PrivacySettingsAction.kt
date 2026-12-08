@@ -25,6 +25,9 @@ sealed interface PrivacySettingsAction {
   /** Open the native Molly dialog without changing a setting until it succeeds. */
   data class LaunchPassphraseDialog(val mode: PassphraseDialogMode) : PrivacySettingsAction
 
+  /** VEILD: Open the duress passphrase dialog. */
+  data object LaunchDuressPassphraseDialog : PrivacySettingsAction
+
   /** Open Molly's original timeout picker, which supports seconds and zero for instant locking. */
   data class LaunchPassphraseLockTimeoutPicker(val timeout: Duration) : PrivacySettingsAction
 

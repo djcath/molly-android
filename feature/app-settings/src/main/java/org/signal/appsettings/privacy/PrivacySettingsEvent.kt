@@ -46,6 +46,9 @@ sealed interface PrivacySettingsEvent {
   /** The user tapped the change passphrase row. */
   data object ChangePassphraseClicked : PrivacySettingsEvent
 
+  /** VEILD: The user tapped the duress passphrase row. */
+  data object DuressPassphraseClicked : PrivacySettingsEvent
+
   /** The user tapped the automatic-lockdown row. */
   data object AutomaticLockdownClicked : PrivacySettingsEvent
 

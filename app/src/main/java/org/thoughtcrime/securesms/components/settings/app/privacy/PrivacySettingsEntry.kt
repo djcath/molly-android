@@ -88,6 +88,9 @@ fun PrivacySettingsEntry(
   CollectActions(viewModel.actions) { action ->
     when (action) {
       is PrivacySettingsAction.LaunchPassphraseDialog -> fragmentActivity?.let { launchPassphraseDialog(it, action.mode, viewModel) }
+      PrivacySettingsAction.LaunchDuressPassphraseDialog -> fragmentActivity?.let {
+        org.thoughtcrime.securesms.veild.DuressPassphraseDialogFragment().show(it.supportFragmentManager, "DuressPassphraseDialogFragment")
+      }
       is PrivacySettingsAction.LaunchPassphraseLockTimeoutPicker -> fragmentActivity?.let { launchPassphraseLockTimeoutPicker(it, action.timeout) }
       PrivacySettingsAction.EnableBiometricScreenLock -> enableBiometricScreenLock(fragmentActivity, biometricEnrollment, viewModel)
       is PrivacySettingsAction.ApplyBiometricScreenLock -> applyBiometricScreenLock(activity, action.enabled)
@@ -118,6 +121,13 @@ private fun launchPassphraseDialog(
     if (mode == PassphraseDialogMode.CHANGE) {
       masterSecret.close()
       Toast.makeText(activity, R.string.preferences__passphrase_changed, Toast.LENGTH_LONG).show()
+      // VEILD: A new passphrase invalidates the duress passphrase; clear it and tell the user.
+      if (org.thoughtcrime.securesms.keyvalue.SignalStore.molly.veildDecoyKey.isNotEmpty()) {
+        Toast.makeText(activity, R.string.VeildDuress__removed_after_passphrase_change, Toast.LENGTH_LONG).show()
+        org.signal.core.util.concurrent.SignalExecutors.BOUNDED.execute {
+          org.thoughtcrime.securesms.veild.DuressManager.refreshFromRealSession(activity.applicationContext)
+        }
+      }
     } else {
       viewModel.completePassphraseLockChange(mode == PassphraseDialogMode.ENABLE)
       (activity as PassphraseActivity).setMasterSecret(masterSecret)

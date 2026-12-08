@@ -41,4 +41,7 @@
     <string name="RegistrationActivity_google_play_services_is_updating_or_unavailable">Google Play Services is updating or temporarily unavailable. Please try again.</string>
     <string name="NotificationsSettingsFragment__notify_when">Notify when…</string>
     <string name="NotificationsSettingsFragment__scan_qr_code">Scan QR code</string>
+    <!-- VEILD -->
+    <string name="VeildPrivacySettings__duress_passphrase">Duress passphrase</string>
+    <string name="VeildPrivacySettings__duress_passphrase_summary">A second passphrase that opens a decoy with harmless chats instead of your real ones</string>
 </resources>
