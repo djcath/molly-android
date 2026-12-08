@@ -130,4 +130,23 @@
     <string name="VeildDuress__removed">Duress passphrase removed</string>
     <string name="VeildDuress__removed_after_passphrase_change">Your duress passphrase was removed because your passphrase changed. Set it again in Privacy settings.</string>
     <string name="VeildDuress__error">Couldn\'t save the duress passphrase</string>
+    <!-- VEILD: Code words -->
+    <string name="VeildCodeWords__title">Code words</string>
+    <string name="VeildCodeWords__row_summary">Lock this chat and warn your contact if you\'re forced to open it</string>
+    <string name="VeildCodeWords__explanation">Agree these words in person and enter exactly the same ones on both phones. Both of you need Veil\'d.\n\nThis chat locks whenever you leave it and shows a made-up conversation. To unlock, start your first message with a clear word, for example \"canoe at 6?\". Your contact sees the word as •••.\n\nIf you\'re forced to open the chat, or asked for your code word, use the duress word: your contact is warned and both phones show the same made-up conversation until you next use a clear word. A wrong word or no word keeps your chat on the made-up conversation without warning your contact.</string>
+    <string name="VeildCodeWords__clear_words_hint">Clear words (1 to 5)</string>
+    <string name="VeildCodeWords__clear_words_helper">Single words, 4 letters or more, separated by spaces</string>
+    <string name="VeildCodeWords__duress_word_hint">Duress word</string>
+    <string name="VeildCodeWords__clear_words_error">Enter 1 to 5 words, each at least 4 letters, letters only</string>
+    <string name="VeildCodeWords__duress_word_error">Enter one word of at least 4 letters, letters only</string>
+    <string name="VeildCodeWords__duress_differs_error">The duress word must be different from your clear words</string>
+    <string name="VeildCodeWords__save">Save</string>
+    <string name="VeildCodeWords__remove">Remove</string>
+    <string name="VeildCodeWords__saved">Code words saved. The chat is now locked.</string>
+    <string name="VeildCodeWords__removed">Code words removed</string>
+    <string name="VeildCodeWords__message_hint">Message</string>
+    <string name="VeildCodeWords__attachment">Attachment</string>
+    <string name="VeildCodeWords__their_duress_title">%1$s used the duress word</string>
+    <string name="VeildCodeWords__their_duress_text">They may be forced to unlock. Your chat with them shows made-up history until they next use a clear word. Talk only about what it shows, and don\'t mention this warning.</string>
+    <string name="VeildCodeWords__their_duress_banner">%1$s used the duress word. Talk only about what this chat shows, and don\'t mention this warning.</string>
 </resources>

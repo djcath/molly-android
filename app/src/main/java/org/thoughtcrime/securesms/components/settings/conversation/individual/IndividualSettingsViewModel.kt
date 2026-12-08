@@ -191,6 +191,9 @@ class IndividualSettingsViewModel(
         _state.update { it.copy(identityRecord = identityRecord) }
         _actions.send(ConversationSettingsAction.ShowSafetyNumber(identityRecord))
       }
+      IndividualSettingsEvent.CodeWordsClicked -> {
+        _actions.send(ConversationSettingsAction.ShowCodeWords(recipientId))
+      }
       IndividualSettingsEvent.SupportCenterClicked -> {
         _actions.send(ConversationSettingsAction.OpenSupportCenter)
       }

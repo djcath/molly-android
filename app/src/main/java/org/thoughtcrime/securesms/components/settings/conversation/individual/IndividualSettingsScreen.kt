@@ -194,6 +194,17 @@ fun IndividualSettingsScreen(
       )
     }
 
+    // VEILD: Code words for this chat.
+    item {
+      Rows.TextRow(
+        text = stringResource(R.string.VeildCodeWords__title),
+        label = stringResource(R.string.VeildCodeWords__row_summary),
+        icon = org.signal.core.ui.compose.SignalIcons.Lock.painter,
+        enabled = !state.isDeprecatedOrUnregistered && !state.recipient.isSelf,
+        onClick = { onEvent(IndividualSettingsEvent.CodeWordsClicked) }
+      )
+    }
+
     sharedMediaSection(
       state = state.mediaRail,
       onEvent = { onEvent(IndividualSettingsEvent.MediaRailEvent(it)) }

@@ -4,7 +4,11 @@
 
 package org.thoughtcrime.securesms.veild
 
+import java.nio.ByteBuffer
 import java.security.SecureRandom
+import java.util.Random
+import javax.crypto.Mac
+import javax.crypto.spec.SecretKeySpec
 import kotlin.math.max
 import kotlin.math.min
 
@@ -19,7 +23,52 @@ object SmallTalk {
 
   data class Line(val outgoing: Boolean, val timestamp: Long, val body: String)
 
-  private val random = SecureRandom()
+  private val secure = Generator(SecureRandom())
+
+  /**
+   * Tops up [existing] to [targetSize] with new episodes placed at random times in the
+   * window [windowStart, windowEnd], drops anything older than [windowStart], and returns
+   * the history sorted by time.
+   */
+  fun fill(existing: List<Line>, targetSize: Int, windowStart: Long, windowEnd: Long): List<Line> =
+    synchronized(secure) { secure.fill(existing, targetSize, windowStart, windowEnd) }
+
+  /** Each chat gets its own fixed history size. */
+  fun newTargetSize(): Int = synchronized(secure) { secure.newTargetSize() }
+
+  /** Messages further apart than this start a new small-talk exchange. */
+  private const val EPISODE_GAP_MILLIS = 45 * 60_000L
+
+  /**
+   * Made-up text for each real message, keyed by its sent time. Driven only by [seed] and the
+   * sent times, so two phones with the same seed and messages produce the same conversation.
+   */
+  fun fakeConversation(seed: ByteArray, sentTimes: List<Long>): Map<Long, String> {
+    val sorted = sentTimes.distinct().sorted()
+    val out = HashMap<Long, String>(sorted.size)
+    var i = 0
+    while (i < sorted.size) {
+      var j = i + 1
+      while (j < sorted.size && sorted[j] - sorted[j - 1] < EPISODE_GAP_MILLIS) j++
+      val episode = sorted.subList(i, j)
+      val gen = Generator(Random(seedFor(seed, episode.first())))
+      val lines = gen.scriptLines(episode.size)
+      episode.forEachIndexed { k, t -> out[t] = lines[k] }
+      i = j
+    }
+    return out
+  }
+
+  private fun seedFor(seed: ByteArray, time: Long): Long {
+    val mac = Mac.getInstance("HmacSHA256")
+    mac.init(SecretKeySpec(seed, "HmacSHA256"))
+    val digest = mac.doFinal(ByteBuffer.allocate(8).putLong(time).array())
+    return ByteBuffer.wrap(digest, 0, 8).long
+  }
+}
+
+/** All the phrase logic, driven by the given [random]. */
+private class Generator(private val random: Random) {
 
   private fun <T> List<T>.pick(): T = this[random.nextInt(size)]
   private fun chance(percent: Int): Boolean = random.nextInt(100) < percent
@@ -133,23 +182,23 @@ object SmallTalk {
   )
 
   /** One short exchange, as alternating lines starting with a random speaker. */
-  private fun episode(startTime: Long, maxLines: Int): List<Line> {
+  private fun episode(startTime: Long, maxLines: Int): List<SmallTalk.Line> {
     val lines = topics.pick().invoke()
     var outgoing = random.nextBoolean()
     var t = startTime
     val count = min(lines.size, max(1, maxLines))
-    val out = ArrayList<Line>(count + 1)
+    val out = ArrayList<SmallTalk.Line>(count + 1)
     for (i in 0 until count) {
-      out += Line(outgoing, t, casual(lines[i]))
+      out += SmallTalk.Line(outgoing, t, casual(lines[i]))
       // Sometimes the same person sends two messages in a row.
       if (chance(12) && out.size < count) {
         t += between(5_000, 40_000)
-        out += Line(outgoing, t, acks.pick())
+        out += SmallTalk.Line(outgoing, t, acks.pick())
       }
       outgoing = !outgoing
       t += between(20_000, 6 * 60_000)
     }
-    if (chance(25)) out += Line(outgoing, t, byes.pick())
+    if (chance(25)) out += SmallTalk.Line(outgoing, t, byes.pick())
     return out
   }
 
@@ -162,12 +211,7 @@ object SmallTalk {
     return s
   }
 
-  /**
-   * Tops up [existing] to [targetSize] with new episodes placed at random times in the
-   * window [windowStart, windowEnd], drops anything older than [windowStart], and returns
-   * the history sorted by time.
-   */
-  fun fill(existing: List<Line>, targetSize: Int, windowStart: Long, windowEnd: Long): List<Line> {
+  fun fill(existing: List<SmallTalk.Line>, targetSize: Int, windowStart: Long, windowEnd: Long): List<SmallTalk.Line> {
     val kept = existing.filter { it.timestamp >= windowStart }.toMutableList()
     val span = max(1L, windowEnd - windowStart - 30 * 60_000L)
     var guard = 0
@@ -178,6 +222,19 @@ object SmallTalk {
     return kept.sortedBy { it.timestamp }.takeLast(max(targetSize, existing.size))
   }
 
-  /** Each chat gets its own fixed history size. */
   fun newTargetSize(): Int = between(12, 31)
+
+  /** [count] lines of continuous small talk, for a fake version of a real exchange. */
+  fun scriptLines(count: Int): List<String> {
+    val out = ArrayList<String>(count)
+    while (out.size < count) {
+      val lines = topics.pick().invoke()
+      for (l in lines) {
+        if (out.size >= count) break
+        out += casual(l)
+      }
+      if (out.size < count && chance(40)) out += byes.pick()
+    }
+    return out
+  }
 }

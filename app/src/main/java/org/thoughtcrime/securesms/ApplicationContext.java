@@ -397,6 +397,13 @@ public class ApplicationContext extends Application implements AppForegroundObse
   public void onLock(boolean keyExpired) {
     Log.i(TAG, "onLock()");
 
+    // VEILD: Every chat protected by code words locks with the app.
+    try {
+      org.thoughtcrime.securesms.veild.CodeWords.lockAll();
+    } catch (Exception e) {
+      Log.w(TAG, "Unable to lock protected chats", e);
+    }
+
     ActiveCallManager.stop();
 
     finalizeExpiringMessageManager();

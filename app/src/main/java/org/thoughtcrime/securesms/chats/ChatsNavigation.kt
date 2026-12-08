@@ -10,7 +10,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.produceState
@@ -20,6 +23,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.fragment.compose.AndroidFragment
 import androidx.fragment.compose.rememberFragmentState
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation3.runtime.EntryProviderScope
@@ -89,6 +93,54 @@ fun ArchiveListPane(modifier: Modifier = Modifier) {
 
 @Composable
 private fun ConversationEntry(route: MainDetailRoute.Conversation) {
+  // VEILD: A chat protected by code words locks when you leave it, and shows made-up history
+  // until a message starting with a clear word is sent.
+  val recipientId = route.conversationArgs.recipientId
+  var showProtected by remember(route) { mutableStateOf(org.thoughtcrime.securesms.veild.CodeWords.get(recipientId)?.let { it.fakeBefore > 0 } ?: false) }
+  val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+
+  DisposableEffect(route, lifecycleOwner) {
+    val observer = LifecycleEventObserver { _, event ->
+      when (event) {
+        Lifecycle.Event.ON_STOP -> org.thoughtcrime.securesms.veild.CodeWords.lock(recipientId)
+        Lifecycle.Event.ON_START -> showProtected = org.thoughtcrime.securesms.veild.CodeWords.get(recipientId)?.let { it.fakeBefore > 0 } ?: false
+        else -> Unit
+      }
+    }
+    lifecycleOwner.lifecycle.addObserver(observer)
+    onDispose {
+      lifecycleOwner.lifecycle.removeObserver(observer)
+      org.thoughtcrime.securesms.veild.CodeWords.lock(recipientId)
+    }
+  }
+
+  if (showProtected) {
+    ProtectedConversationEntry(recipientId = recipientId, onUnlocked = { showProtected = false })
+  } else {
+    RealConversationEntry(route)
+  }
+}
+
+@Composable
+private fun ProtectedConversationEntry(recipientId: org.signal.core.models.recipients.RecipientId, onUnlocked: () -> Unit) {
+  val context = LocalContext.current
+  val navigatorProvider = context as? MainNavigator.NavigatorProvider
+  val deferredEnter = LocalDeferredEnter.current
+
+  LaunchedEffect(Unit) {
+    navigatorProvider?.onFirstRender()
+    deferredEnter.start()
+  }
+
+  org.thoughtcrime.securesms.veild.ProtectedChatScreen(
+    recipientId = recipientId,
+    onBack = { (context as? androidx.activity.ComponentActivity)?.onBackPressedDispatcher?.onBackPressed() },
+    onUnlocked = onUnlocked
+  )
+}
+
+@Composable
+private fun RealConversationEntry(route: MainDetailRoute.Conversation) {
   val context = LocalContext.current
   val navigatorProvider = context as? MainNavigator.NavigatorProvider
   val deferredEnter = LocalDeferredEnter.current

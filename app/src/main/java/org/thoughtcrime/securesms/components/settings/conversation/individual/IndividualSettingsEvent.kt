@@ -82,6 +82,9 @@ sealed interface IndividualSettingsEvent {
   /** The user tapped the safety number row. */
   data object ViewSafetyNumberClicked : IndividualSettingsEvent
 
+  /** VEILD: The user tapped the code words row. */
+  data object CodeWordsClicked : IndividualSettingsEvent
+
   /** The user tapped the support center link, which only the release notes chat offers. */
   data object SupportCenterClicked : IndividualSettingsEvent
 

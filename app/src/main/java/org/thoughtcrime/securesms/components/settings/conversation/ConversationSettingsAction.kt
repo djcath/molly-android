@@ -102,6 +102,9 @@ sealed interface ConversationSettingsAction {
     override fun toString(): String = "AddContact(${recipient.id})"
   }
 
+  /** VEILD: Open the code words dialog for the recipient. */
+  data class ShowCodeWords(val recipientId: org.signal.core.models.recipients.RecipientId) : ConversationSettingsAction
+
   /** Open the safety number screen for the recipient. */
   data class ShowSafetyNumber(val identityRecord: IdentityRecord?) : ConversationSettingsAction {
     override fun toString(): String = "ShowSafetyNumber(hasIdentityRecord=${identityRecord != null})"

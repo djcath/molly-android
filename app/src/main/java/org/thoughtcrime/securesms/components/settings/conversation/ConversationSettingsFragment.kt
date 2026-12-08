@@ -414,6 +414,9 @@ class ConversationSettingsFragment : ComposeFragment() {
           Toast.makeText(requireContext(), R.string.ConversationSettingsFragment__contacts_app_not_found, Toast.LENGTH_SHORT).show()
         }
       }
+      is ConversationSettingsAction.ShowCodeWords -> {
+        org.thoughtcrime.securesms.veild.CodeWordsDialogFragment.create(action.recipientId).show(childFragmentManager, "CodeWordsDialogFragment")
+      }
       is ConversationSettingsAction.ShowSafetyNumber -> {
         VerifyIdentityActivity.startOrShowExchangeMessagesDialog(requireActivity(), action.identityRecord)
       }

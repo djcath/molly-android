@@ -931,7 +931,15 @@ object DataMessageProcessor {
   ): InsertResult? {
     log(envelope.clientTimestamp!!, "Text message.")
 
-    val body = message.body ?: ""
+    // VEILD: Code words. Hide the word (•••) and react to a duress word from this contact.
+    val (codeWordMatch, body) = if (groupId == null && !senderRecipient.isSelf) {
+      org.thoughtcrime.securesms.veild.CodeWords.onIncoming(senderRecipient.id, message.body ?: "", envelope.clientTimestamp!!)
+    } else {
+      org.thoughtcrime.securesms.veild.CodeWords.Match.NONE to (message.body ?: "")
+    }
+    if (codeWordMatch == org.thoughtcrime.securesms.veild.CodeWords.Match.DURESS) {
+      org.thoughtcrime.securesms.veild.CodeWordAlerts.showTheirDuress(context, senderRecipient)
+    }
 
     handlePossibleExpirationUpdate(envelope, metadata, senderRecipient, threadRecipient, groupId, message.expireTimerDuration, message.expireTimerVersion, receivedTime)
 

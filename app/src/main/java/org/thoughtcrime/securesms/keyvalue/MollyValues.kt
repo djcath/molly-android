@@ -41,6 +41,7 @@ class MollyValues internal constructor(store: KeyValueStore, private val context
     // VEILD: Duress passphrase (decoy key and the duress slot generation it belongs to)
     const val VEILD_DECOY_KEY = "veild.decoy_key"
     const val VEILD_DURESS_GEN = "veild.duress_gen"
+    const val VEILD_CODE_WORDS = "veild.code_words"
 
     // VEILD: Mandatory auto-lock settings
     const val VEILD_DEFAULT_LOCK_TIMEOUT_SECONDS = 300L
@@ -73,6 +74,7 @@ class MollyValues internal constructor(store: KeyValueStore, private val context
 
   var veildDecoyKey: String by stringValue(VEILD_DECOY_KEY, "")
   var veildDuressGen: String by stringValue(VEILD_DURESS_GEN, "")
+  var veildCodeWords: String by stringValue(VEILD_CODE_WORDS, "")
 
   var proxySocksHost: String by stringValue(PROXY_SOCKS_HOST, "localhost")
   var proxySocksPort: String by stringValue(PROXY_SOCKS_PORT, "9050")
