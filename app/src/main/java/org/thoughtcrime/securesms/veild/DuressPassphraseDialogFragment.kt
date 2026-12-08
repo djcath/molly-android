@@ -83,10 +83,8 @@ class DuressPassphraseDialogFragment : DialogFragment() {
   }
 
   private fun entered(editText: EditText): CharArray {
-    val text = editText.text ?: return CharArray(0)
-    val out = CharArray(text.length)
-    text.getChars(0, text.length, out, 0)
-    return out
+    val text: CharSequence = editText.text ?: return CharArray(0)
+    return CharArray(text.length) { text[it] }
   }
 
   private fun showProgress(show: Boolean) {
